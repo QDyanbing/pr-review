@@ -1,0 +1,4 @@
+interface:
+  display_name: "PR Review"
+  short_description: "Review GitHub PRs for regressions, prior work and related issues"
+  default_prompt: "Use $pr-review to review this GitHub pull request, check compatibility and earlier PRs, and identify any additional issues it resolves."
