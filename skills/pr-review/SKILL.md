@@ -7,6 +7,8 @@ description: Review a GitHub pull request by URL, PR number or current branch. C
 
 从维护者视角审查指定的 GitHub Pull Request。默认只读，在对话中返回报告。不修改分支、发布评论、提交审查、合并 PR 或关闭 Issue。只要求撰写回复时交给评论起草流程。
 
+报告代码问题时只写位置、触发条件、实际与预期行为的差异、影响和证据。不给修改建议、替换代码或补测建议。
+
 ## 审查流程
 
 1. **明确对象**。从链接、仓库与 PR 编号或用户指定的当前分支确定目标。仅在用户明确要审 PR 时才推断当前分支的 PR。目标不唯一时询问。GitHub 数据用 `gh`，本地历史用 `git`。
