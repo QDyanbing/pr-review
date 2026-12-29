@@ -5,9 +5,10 @@
 ## 1. 确定审查版本
 
 ```bash
-gh pr view "$number" -R "$repo" --json url,title,body,state,isDraft,createdAt,baseRefName,baseRefOid,headRefName,headRefOid,headRepositoryOwner,headRepository,changedFiles,closingIssuesReferences,reviewDecision
+gh pr view "$number" -R "$repo" --json url,title,body,state,isDraft,createdAt,baseRefName,baseRefOid,headRefName,headRefOid,headRepositoryOwner,headRepository,changedFiles,closingIssuesReferences
 gh pr diff "$number" -R "$repo" --color never
-gh pr view "$number" -R "$repo" --json commits,files,comments,reviews
+gh pr view "$number" -R "$repo" --json commits,files,comments
+gh api --paginate "repos/$repo/pulls/$number/reviews?per_page=100" --jq '.[] | select((.body // "") != "") | {author: .user.login, body, url: .html_url, submitted_at}'
 gh api --paginate "repos/$repo/pulls/$number/comments?per_page=100"
 ```
 
@@ -27,13 +28,13 @@ gh api -H 'Accept: application/vnd.github.raw+json' "repos/$repo/contents/$path?
 ```bash
 gh pr list -R "$repo" --state open --search "$query" --limit 50 --json number,url,title,state,createdAt
 gh pr list -R "$repo" --state all --search "$query" --limit 50 --json number,url,title,state,createdAt,mergedAt
-gh pr view "$candidate" -R "$repo" --json url,title,body,state,createdAt,isDraft,baseRefName,commits,comments,reviews
+gh pr view "$candidate" -R "$repo" --json url,title,body,state,createdAt,isDraft,baseRefName,commits,comments
 gh pr diff "$candidate" -R "$repo" --color never
 ```
 
 1. **时间先后**。`query` 可用 `"#123" in:body,comments` 或 `"apiName" in:title,body`。排除当前 PR，按仓库和编号去重。用完整的 `createdAt` 升序排列，以当前 PR 为基准计算早或晚多久。同日按小时或分钟表示，时间戳相同写“同时创建”。不能用编号、提交日期或最近更新时间代替。
 2. **同一任务**。对照验收目标、触发条件和实际 diff，判断是否在解决同一个问题。实现方式可以不同。只改了相同文件、引用同一 Issue、分别处理不同子任务或独立的版本回移，都不足以判为重复。
-3. **仍在处理**。确认候选目前为 `OPEN`，结合最新提交、审查或讨论核实进展。等待审查、修改中或仍在推进的草稿都算。若已关闭、已合并，或维护者明确说明已放弃、已交接给当前 PR，则不触发优先规则。不自行设定超时天数，证据有歧义时标明未核实。
+3. **仍在处理**。确认候选目前为 `OPEN`，结合最新提交和讨论核实进展。需要核实审查意见时，按第一节读取候选 PR 的评论正文。等待审查、修改中或仍在推进的草稿都算。若已关闭、已合并，或维护者明确说明已放弃、已交接给当前 PR，则不触发优先规则。不自行设定超时天数，证据有歧义时标明未核实。
 
 仅当仍在处理的同题 PR 早于当前开放的 PR 时，优先推进最早的 PR，给出 **不建议合并**。同时或更晚创建的同题 PR 只列入清单，不影响合并判断。报告前复核候选状态，若已变化则重新判断。搜索达到上限时缩小关键词或分时段检索，未穷尽时限定结论范围。
 
@@ -92,8 +93,10 @@ gh issue view "$issue" -R "$repo" --json url,title,body,state,comments
 ## 5. 检查与复核
 
 ```bash
-gh pr checks "$number" -R "$repo" --required --json name,bucket,link
-gh pr view "$number" -R "$repo" --json baseRefOid,headRefOid,state,isDraft,mergeable,mergeStateStatus,reviewDecision,statusCheckRollup
+gh pr view "$number" -R "$repo" --json baseRefOid,headRefOid,state,isDraft,mergeable
+gh pr checks "$number" -R "$repo" --json name,state,bucket,link --jq 'map(select(.bucket != "pending"))'
 ```
 
-区分通过、失败、等待、跳过、取消和待审批。没有返回必需检查时核实是否确实未配置，权限不足或查询失败写明原因。仅引用属于本次版本的结果。CI 异常可影响合并判断，只有定位到改动根因后才列入代码问题。
+- 仅用 `mergeable=CONFLICTING` 判断 GitHub 已确认的代码冲突。不查审批状态，不从汇总的合并状态推断阻碍。
+- 只看当前 head 已完成的检查。运行中、排队或等待触发的检查直接忽略，不等待、不轮询。`gh pr checks` 退出码 8 仅表示有检查未完成，仍读取已返回的结果。不要把筛选后的通过项写成“CI 全部通过”。查询失败时如实说明限制。
+- 发现失败项时，在同一条检查命令中加 `--required` 核实哪些失败项是必需检查。区分失败、跳过与取消。只有追溯到本次改动的具体缺陷时才列入问题清单。
