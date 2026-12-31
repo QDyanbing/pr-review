@@ -11,6 +11,8 @@ description: Review a GitHub pull request by URL, PR number or current branch. D
 
 不查 GitHub 审批状态，仍核实评论中的具体问题。CI 只看已完成的结果。审批和未完成的 CI 都不写入报告，也不影响合并判断。
 
+开放的 PR 只要还存在一条已确认的高优先级问题，就必须给出 **🔴 不建议合并**。此规则同时适用于代码缺陷和功能请求的核验结果。
+
 ## 审查流程
 
 1. **明确对象**。从链接、仓库与 PR 编号或用户指定的当前分支确定目标。仅在用户明确要审 PR 时才推断当前分支的 PR。目标不唯一时询问。GitHub 数据用 `gh`，本地历史用 `git`。

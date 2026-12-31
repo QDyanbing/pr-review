@@ -60,6 +60,8 @@ gh pr diff "$candidate" -R "$repo" --color never
 - 目标分支为 `master`，与[新功能应提交到 `feature` 的约定](https://github.com/ant-design/ant-design/blob/1120290027e5348541005bba9441149c2ea2995c/docs/react/contributing.zh-CN.md#L18-L20)不符。
 - 未关联默认支持制表符的 Issue 或 RFC。正文引用的 [#59948](https://github.com/ant-design/ant-design/pull/59948) 是处理换行的旧 PR。
 
+该版本的结论为 **🔴 不建议合并**。即使后来改投 `feature`，只要仍缺少对应的 Issue 或 RFC，结论就保持不变。
+
 ### 新功能或能力扩展
 
 - **需求依据**。从用户场景出发，查关联需求、RFC、维护者讨论、同类能力和曾被搁置的方案。用一个具体用例判断现有 API 或组合方式能否满足需求，先前的设计顾虑是否仍成立。区分提议与已接受的约定。没有历史讨论时依据当前文档、代码和测试分析，不推断维护者的意图。
