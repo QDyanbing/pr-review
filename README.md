@@ -34,15 +34,19 @@ npx skills add QDyanbing/pr-review
 
 审查会核实评论中的具体问题，忽略 GitHub 审批状态和未完成的 CI。没有其他阻碍时，直接给出 **🟢 建议合并**。已失败的必需检查仍会影响结论。
 
+首节根据改动前的约定和实际行为区分功能请求与 Bug 修复。功能请求（含扩展已有能力）须以 `feature` 为目标分支，并关联对应的 Issue 或 RFC。每缺一项，问题清单就列一条 🔴 高优先级问题，阻塞合并。纯 Bug 修复不套用这两项要求。可参考 [antd #60497 的核验示例](skills/pr-review/references/pr-investigation.md#功能请求的两项核验)。
+
 报告的第四节随改动目的切换。涉及新增或改名的公开 API 时，还会分别核实接口方案与具体名称的讨论记录，并对照同类 API。可参考[真实讨论与命名证据](skills/pr-review/references/api-design.md#证据示例)。以下两个示例均为虚构，省略了证据链接。
 
 **示例一 · 新功能**
 
 > ## 这个 PR 在做什么
 >
-> sample/ui#128 · `main` · `5c1d8a2`
+> sample/ui#128 · `feature` · `5c1d8a2`
 >
-> 为多选 `Select` 新增 `maxCount`。选中数量达到上限后，用户仍可移除已选项，但无法再点击其他选项。
+> **改动类型**　功能请求。多选 `Select` 原先只能限制展示的标签数，新增的 `maxCount` 可限制选中数量。
+>
+> 目标分支 `feature` 符合要求，已关联需求 Issue #87。
 >
 > ## 结论：🟡 有条件合并
 >
@@ -87,7 +91,7 @@ npx skills add QDyanbing/pr-review
 >
 > sample/clock#52 · `main` · `2222222`
 >
-> 修复传入 `interval: 0` 时仍需等待 250 毫秒的问题。现在仅在参数为 `undefined` 时使用默认值，并新增了零延迟测试。
+> **改动类型**　Bug 修复。恢复文档约定的零延迟行为。传入 `interval: 0` 时原本仍需等待 250 毫秒，现在立即执行。
 >
 > ## 结论：🔴 不建议合并
 >

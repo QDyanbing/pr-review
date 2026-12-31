@@ -38,14 +38,33 @@ gh pr diff "$candidate" -R "$repo" --color never
 
 仅当仍在处理的同题 PR 早于当前开放的 PR 时，优先推进最早的 PR，给出 **不建议合并**。同时或更晚创建的同题 PR 只列入清单，不影响合并判断。报告前复核候选状态，若已变化则重新判断。搜索达到上限时缩小关键词或分时段检索，未穷尽时限定结论范围。
 
-## 3. 按改动目的核对设计与兼容性
+## 3. 核验改动类型、设计与兼容性
 
-先对照改动前的公开契约和本次验收目标。恢复已经承诺的行为属于修复，即使新增了内部实现。让调用方能完成之前不支持的操作属于新功能，即使没有新增 API。两者兼有时分别核实。对新增或改名的公开入口，按 [API 讨论与命名](api-design.md) 查找原始讨论并比对同类接口。
+先用同一调用对比改动前后的结果，再查基线文档、既有测试、发布记录或历史决策，确认此前承诺支持的范围。标题中的 `fix`、模板勾选、标签和作者描述仅作线索。新增测试在基线失败只能证明行为有差异。
+
+- **Bug 修复**恢复原有契约。指出原本应当成立的行为及其依据，或找出引入回归的版本。
+- **功能请求**新增或扩展支持范围，即使没有新增 API。尤其要区分“可以显式配置”和“默认就支持”。将原先需要手动配置的行为纳入默认范围也属于功能扩展，除非已有证据表明它本应默认生效。
+- 混合改动分开判断，功能部分仍须通过下列两项核验。纯文档、重构等无功能变化的改动按实际类型说明。关键证据不足时写明类型待核实及缺口。
+
+### 功能请求的两项核验
+
+以下是本技能对功能请求的审查要求。每违反一项就单列一条阻塞合并的高优先级问题。纯 Bug 修复不适用这两项要求。
+
+1. **目标分支**。读取目标仓库的 `baseRefName`，必须精确等于 `feature`。作者的 `headRefName`、分支名前缀或提交 SHA 都不能代替目标分支。
+2. **需求关联**。从 PR 正文、GitHub 关联、提交和讨论中查找明确关联的 Issue 或 RFC，打开原文核实对象类型和需求范围。任一项覆盖本次需求即可，无需关闭关键词或已采纳结论。按 [API 讨论与命名](api-design.md) 追溯 Discussion、提案文档等形式的 RFC。仅引用普通 PR、泛泛讨论、无关 Issue，或仅在独立搜索中发现相似需求，均不算已关联。
+
+核对 `#编号` 时可用 `gh api "repos/$repo/issues/$n" --jq '{url: .html_url, isPR: has("pull_request"), title}'` 区分 Issue 与 PR。必要时用 `gh api --paginate "repos/$repo/issues/$number/timeline?per_page=100"` 补查关联事件。`closingIssuesReferences` 为空仍须核对普通引用和 RFC。材料不可读或被截断时标明受影响的项“未核实”，继续判断另一项。
+
+以 [antd #60497](https://github.com/ant-design/ant-design/pull/60497) 为例。`Mentions.getMentions` 的[原实现](https://github.com/ant-design/ant-design/blob/1120290027e5348541005bba9441149c2ea2995c/components/mentions/index.tsx#L325-L330) 可通过 `split` 指定分隔符，默认只识别空格和换行。[2ab676b](https://github.com/ant-design/ant-design/blob/2ab676b77d60a19375c64df548a14d6f1290ef18/components/mentions/index.tsx#L325-L330) 新增了对制表符的默认支持，即使勾选了 Bug fix，仍按功能请求审查。按[当时的 PR 记录](https://github.com/ant-design/ant-design/pull/60497#issuecomment-8239886837)，以下两项分别列为高优先级。
+
+- 目标分支为 `master`，与[新功能应提交到 `feature` 的约定](https://github.com/ant-design/ant-design/blob/1120290027e5348541005bba9441149c2ea2995c/docs/react/contributing.zh-CN.md#L18-L20)不符。
+- 未关联默认支持制表符的 Issue 或 RFC。正文引用的 [#59948](https://github.com/ant-design/ant-design/pull/59948) 是处理换行的旧 PR。
 
 ### 新功能或能力扩展
 
 - **需求依据**。从用户场景出发，查关联需求、RFC、维护者讨论、同类能力和曾被搁置的方案。用一个具体用例判断现有 API 或组合方式能否满足需求，先前的设计顾虑是否仍成立。区分提议与已接受的约定。没有历史讨论时依据当前文档、代码和测试分析，不推断维护者的意图。
 - **设计取舍**。对照最相近的现有入口，核对新增能力应由谁负责、能否复用已有扩展点，以及命名、类型、默认值和组合规则是否一致。用真实调用解释两种方案的差异。仅有另一种可行写法，不足以认定设计有问题。
+- **公开入口**。对新增或改名的公开 API，按 [API 讨论与命名](api-design.md) 查找原始讨论并比对同类接口。修复中涉及此类变更时同样适用。
 - **行为验证**。先让原调用保持不变，对比改动前后的结果。再启用新能力，核对主要场景、边界输入及与已有选项组合时的优先级。新接口若默认生效，指出现有用户的可见变化和迁移需求。全新模块可从公共导出、共享配置或初始化副作用检查对旧入口的影响。
 
 ### 缺陷修复与既有行为调整
@@ -93,10 +112,11 @@ gh issue view "$issue" -R "$repo" --json url,title,body,state,comments
 ## 5. 检查与复核
 
 ```bash
-gh pr view "$number" -R "$repo" --json baseRefOid,headRefOid,state,isDraft,mergeable
+gh pr view "$number" -R "$repo" --json baseRefName,baseRefOid,headRefOid,body,closingIssuesReferences,comments,state,isDraft,mergeable
 gh pr checks "$number" -R "$repo" --json name,state,bucket,link --jq 'map(select(.bucket != "pending"))'
 ```
 
+- 即使 SHA 未变也要复核目标分支和需求关联。若有改投分支、补充或撤销关联，按最新证据更新问题清单和结论。
 - 仅用 `mergeable=CONFLICTING` 判断 GitHub 已确认的代码冲突。不查审批状态，不从汇总的合并状态推断阻碍。
 - 只看当前 head 已完成的检查。运行中、排队或等待触发的检查直接忽略，不等待、不轮询。`gh pr checks` 退出码 8 仅表示有检查未完成，仍读取已返回的结果。不要把筛选后的通过项写成“CI 全部通过”。查询失败时如实说明限制。
 - 发现失败项时，在同一条检查命令中加 `--required` 核实哪些失败项是必需检查。区分失败、跳过与取消。只有追溯到本次改动的具体缺陷时才列入问题清单。
